@@ -213,9 +213,9 @@ public partial class PunchoutCustomerOrderService(
         var criteria = AbstractTypeFactory<ShippingMethodsSearchCriteria>.TryCreateInstance();
         criteria.StoreId = cart.StoreId;
         criteria.IsActive = true;
-        criteria.Take = int.MaxValue;
+        criteria.Codes = [methodCode];
 
-        var methods = (await shippingMethodsSearchService.SearchAsync(criteria)).Results
+        var methods = (await shippingMethodsSearchService.SearchAllAsync(criteria))
             .Where(x => x.Code.EqualsIgnoreCase(methodCode))
             .ToList();
 

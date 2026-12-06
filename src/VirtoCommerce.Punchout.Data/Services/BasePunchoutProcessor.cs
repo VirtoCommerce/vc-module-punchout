@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using VirtoCommerce.Platform.Core.Common;
@@ -22,24 +20,7 @@ public abstract class BasePunchoutProcessor(
 
     protected virtual PunchoutConfiguration FindConfiguration(BasePunchoutRequest request)
     {
-        if (request.SharedSecret.IsNullOrEmpty())
-        {
-            return null;
-        }
-
-        var secret = Encoding.UTF8.GetBytes(request.SharedSecret);
-        PunchoutConfiguration result = null;
-
-        // Compare with every configuration, so the response time does not depend on the matched position
-        foreach (var configuration in Options.Configurations.Where(x => !x.SharedSecret.IsNullOrEmpty()))
-        {
-            if (CryptographicOperations.FixedTimeEquals(secret, Encoding.UTF8.GetBytes(configuration.SharedSecret)))
-            {
-                result ??= configuration;
-            }
-        }
-
-        return result;
+        return PunchoutConfigurationMatcher.FindBySharedSecret(Options.Configurations, request.SharedSecret);
     }
 
     protected virtual bool AreCredentialsValid(BasePunchoutRequest request, PunchoutConfiguration settings)

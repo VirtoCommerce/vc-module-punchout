@@ -71,6 +71,20 @@ Integrations are defined in the `Punchout` section of the platform configuration
 
 `Id`, `StoreId`, and `SharedSecret` are required, and `Id` and `SharedSecret` must be unique. The configurations are validated on the platform start, and the platform does not start if any of them is invalid.
 
+### Request Size Limit
+
+```json
+{
+  "Punchout": {
+    "MaxRequestBodySize": 5242880
+  }
+}
+```
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `MaxRequestBodySize` | Number | `5242880` (5 MB) | Largest cXML request body, in bytes, accepted by `POST api/punchout/cxml`. A larger request is answered with the cXML status `400 Bad Request` and is not processed. Must be greater than zero. Raise it if your procurement system sends larger documents |
+
 ### Store Settings
 
 | Setting | Type | Default | Description |

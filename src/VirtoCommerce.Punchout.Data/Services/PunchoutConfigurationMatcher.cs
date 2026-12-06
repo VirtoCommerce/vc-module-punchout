@@ -20,14 +20,17 @@ internal static class PunchoutConfigurationMatcher
         PunchoutConfiguration result = null;
 
         // Compare with every configuration, so the response time does not depend on the matched position
-        foreach (var configuration in configurations.Where(x => !x.SharedSecret.IsNullOrEmpty()))
+        foreach (var configuration in configurations.Where(x => IsMatch(secret, x)))
         {
-            if (CryptographicOperations.FixedTimeEquals(secret, Encoding.UTF8.GetBytes(configuration.SharedSecret)))
-            {
-                result ??= configuration;
-            }
+            result ??= configuration;
         }
 
         return result;
+    }
+
+    private static bool IsMatch(byte[] secret, PunchoutConfiguration configuration)
+    {
+        return !configuration.SharedSecret.IsNullOrEmpty() &&
+               CryptographicOperations.FixedTimeEquals(secret, Encoding.UTF8.GetBytes(configuration.SharedSecret));
     }
 }

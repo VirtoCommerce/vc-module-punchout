@@ -15,13 +15,25 @@ public class PunchoutOptionsValidator : IValidateOptions<PunchoutOptions>
 {
     public ValidateOptionsResult Validate(string name, PunchoutOptions options)
     {
-        if (options.Configurations.IsNullOrEmpty())
-        {
-            return ValidateOptionsResult.Success;
-        }
-
         var failures = new List<string>();
 
+        if (options.MaxRequestBodySize <= 0)
+        {
+            failures.Add($"{ModuleConstants.ConfigurationSections.ConfigurationKey}:{nameof(options.MaxRequestBodySize)} must be greater than zero.");
+        }
+
+        if (!options.Configurations.IsNullOrEmpty())
+        {
+            ValidateConfigurations(options, failures);
+        }
+
+        return failures.Count > 0
+            ? ValidateOptionsResult.Fail(failures)
+            : ValidateOptionsResult.Success;
+    }
+
+    private static void ValidateConfigurations(PunchoutOptions options, List<string> failures)
+    {
         for (var i = 0; i < options.Configurations.Count; i++)
         {
             var configuration = options.Configurations[i];
@@ -63,9 +75,5 @@ public class PunchoutOptionsValidator : IValidateOptions<PunchoutOptions>
             .GroupBy(x => x.SharedSecret, StringComparer.Ordinal)
             .Where(x => x.Count() > 1)
             .Select(x => $"Configurations {string.Join(", ", x.Select(c => $"'{c.Id}'"))} have the same {nameof(PunchoutConfiguration.SharedSecret)}, it must be unique."));
-
-        return failures.Count > 0
-            ? ValidateOptionsResult.Fail(failures)
-            : ValidateOptionsResult.Success;
     }
 }

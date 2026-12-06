@@ -34,7 +34,6 @@ public class PunchoutOptionsValidator : IValidateOptions<PunchoutOptions>
 
     private static void ValidateConfigurations(PunchoutOptions options, List<string> failures)
     {
-
         for (var i = 0; i < options.Configurations.Count; i++)
         {
             var configuration = options.Configurations[i];

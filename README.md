@@ -85,6 +85,10 @@ Integrations are defined in the `Punchout` section of the platform configuration
 |----------|------|---------|-------------|
 | `MaxRequestBodySize` | Number | `5242880` (5 MB) | Largest cXML request body, in bytes, accepted by `POST api/punchout/cxml`. A larger request is answered with the cXML status `400 Bad Request` and is not processed. Must be greater than zero. Raise it if your procurement system sends larger documents |
 
+The same limit, counted in characters, applies to every document read by `ICxmlSerializer.Deserialize`.
+
+A cXML request whose `Header/Sender/Credential/SharedSecret` matches none of the `Configurations` is answered with the cXML status `401 Unauthorized` by `CxmlRequestDispatcher` before any request handler runs. If your project authenticates requests another way (for example, it overrides `BasePunchoutProcessor.FindConfiguration` to read configurations from another source, or adds an `ICxmlRequestHandler` for requests without a shared secret), override `CxmlRequestDispatcher.IsAuthenticated` as well.
+
 ### Store Settings
 
 | Setting | Type | Default | Description |

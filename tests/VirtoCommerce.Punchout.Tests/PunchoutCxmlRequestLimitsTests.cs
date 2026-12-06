@@ -92,6 +92,21 @@ public class PunchoutCxmlRequestLimitsTests
     }
 
     [Fact]
+    public async Task Process_BodyExactlyAtLimit_IsDispatched()
+    {
+        var xml = CreateRequestXml(SharedSecret);
+        var padding = (int)SmallBodyLimit - Encoding.UTF8.GetByteCount(xml);
+        xml = CreateRequestXml(SharedSecret, padding);
+        Assert.Equal(SmallBodyLimit, Encoding.UTF8.GetByteCount(xml));
+        var (controller, _, dispatcher) = CreateController(xml, sendContentLength: false);
+
+        var status = await ProcessAsync(controller);
+
+        Assert.Equal(CxmlConstants.Status.OkCode, status.Code);
+        Assert.Equal(1, dispatcher.DispatchCount);
+    }
+
+    [Fact]
     public void Options_MaxRequestBodySize_HasDefault()
     {
         Assert.Equal(PunchoutOptions.DefaultMaxRequestBodySize, new PunchoutOptions().MaxRequestBodySize);
@@ -174,6 +189,30 @@ public class PunchoutCxmlRequestLimitsTests
         Assert.Equal(1, handler.HandleCount);
     }
 
+    [Fact]
+    public async Task Dispatch_UnsupportedRequestWithWrongSharedSecret_IsUnauthorized()
+    {
+        var handler = new FakeHandler(canHandle: false);
+        var dispatcher = CreateDispatcher(handler);
+        var document = new CxmlSerializer().Deserialize<CxmlDocument>(CreateRequestXml("wrong-secret"));
+
+        var response = await dispatcher.DispatchAsync(document);
+
+        Assert.Equal(CxmlConstants.Status.UnauthorizedCode, response.Response.Status.Code);
+    }
+
+    [Fact]
+    public async Task Dispatch_UnsupportedRequestWithMatchingSharedSecret_IsNotImplemented()
+    {
+        var handler = new FakeHandler(canHandle: false);
+        var dispatcher = CreateDispatcher(handler);
+        var document = new CxmlSerializer().Deserialize<CxmlDocument>(CreateRequestXml(SharedSecret));
+
+        var response = await dispatcher.DispatchAsync(document);
+
+        Assert.Equal(CxmlConstants.Status.NotImplementedCode, response.Response.Status.Code);
+    }
+
     private static CxmlRequestDispatcher CreateDispatcher(ICxmlRequestHandler handler)
     {
         var options = Options.Create(new PunchoutOptions
@@ -252,13 +291,13 @@ public class PunchoutCxmlRequestLimitsTests
         }
     }
 
-    private sealed class FakeHandler : ICxmlRequestHandler
+    private sealed class FakeHandler(bool canHandle = true) : ICxmlRequestHandler
     {
         private readonly CxmlResponseFactory _responseFactory = new();
 
         public int HandleCount { get; private set; }
 
-        public bool CanHandle(CxmlDocument document) => true;
+        public bool CanHandle(CxmlDocument document) => canHandle;
 
         public Task<CxmlDocument> HandleAsync(CxmlDocument document)
         {

@@ -2,19 +2,17 @@ using System.IO;
 using System.Text;
 using System.Xml;
 using System.Xml.Serialization;
+using Microsoft.Extensions.Options;
 using VirtoCommerce.Punchout.Core.Cxml;
 using VirtoCommerce.Punchout.Core.Cxml.Models;
 using VirtoCommerce.Punchout.Core.Cxml.Services;
+using VirtoCommerce.Punchout.Core.Models;
 
 namespace VirtoCommerce.Punchout.Data.Cxml.Services;
 
 public class CxmlSerializer : ICxmlSerializer
 {
-    private static readonly XmlReaderSettings _readerSettings = new()
-    {
-        DtdProcessing = DtdProcessing.Ignore,
-        XmlResolver = null,
-    };
+    private readonly XmlReaderSettings _readerSettings;
 
     private static readonly XmlWriterSettings _writerSettings = new()
     {
@@ -24,6 +22,22 @@ public class CxmlSerializer : ICxmlSerializer
     };
 
     private static readonly XmlSerializerNamespaces _emptyNamespaces = new([XmlQualifiedName.Empty]);
+
+    public CxmlSerializer()
+        : this(Options.Create(new PunchoutOptions()))
+    {
+    }
+
+    public CxmlSerializer(IOptions<PunchoutOptions> options)
+    {
+        _readerSettings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Ignore,
+            XmlResolver = null,
+            // A character takes at least one byte, so a body within the size limit is never cut
+            MaxCharactersInDocument = options.Value.MaxRequestBodySize,
+        };
+    }
 
     public T Deserialize<T>(string xml)
     {
